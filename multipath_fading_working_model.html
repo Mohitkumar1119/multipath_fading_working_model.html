@@ -1,0 +1,2255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Small-Scale Fading: Multipath Signal Path Diagram — Working Model</title>
+
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Load Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: '#0F172A',
+            los: '#1D4ED8',
+            refl: '#D97706',
+            diff: '#0D9488',
+            scat: '#7C3AED',
+            fade: '#DC2626',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom subtle range slider styling for engineering precision */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #E2E8F0;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -5px;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #0F172A;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type="range"].rx-slider::-webkit-slider-runnable-track {
+      height: 8px;
+      background: linear-gradient(90deg, #FEE2E2 0%, #CCFBF1 50%, #FEE2E2 100%);
+      border: 1px solid #CBD5E1;
+    }
+    input[type="range"].rx-slider::-webkit-slider-thumb {
+      margin-top: -6px;
+      width: 20px;
+      height: 20px;
+      background: #DC2626;
+      border: 2.5px solid #FFFFFF;
+    }
+    /* Custom scrollbar for clean overflow handling */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="bg-[#F8FAFC] text-slate-800 font-sans antialiased selection:bg-blue-100 selection:text-blue-900">
+
+  <!-- ==================== TOP NAVIGATION HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-[#0F172A] text-white border-b border-slate-800 shadow-md">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-3">
+        <!-- Engineering Signal Icon -->
+        <div class="shrink-0 w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-400/30 flex items-center justify-center text-blue-400">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg lg:text-xl font-bold tracking-tight text-white">
+              Small-Scale Fading: Multipath Signal Path Diagram — Working Model
+            </h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/20 text-blue-200 border border-blue-400/30">
+              B.Tech CSE • Wireless &amp; Mobile Comm.
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+            Interactive Multipath Propagation, Wave Superposition &amp; Channel Impulse Response Simulator — Scaled <span class="font-mono text-sky-300 font-semibold">1λ = 10 cm</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button id="btnPlayPause" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white transition shadow-sm">
+          <svg id="iconPause" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+          </svg>
+          <svg id="iconPlay" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+          </svg>
+          <span id="txtPlayPause">Pause Waves</span>
+        </button>
+
+        <button id="btnBoardGuide" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-100 border border-slate-600 transition shadow-sm">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>Physical Board Guide</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN DASHBOARD CONTAINER ==================== -->
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- ==================== 1. QUICK TEST CASE PRESET BAR ==================== -->
+    <section aria-label="Test Case Presets" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#0F172A] text-white text-xs font-bold">TC</span>
+          <h2 class="text-sm font-bold text-[#0F172A] uppercase tracking-wide">
+            Quick Test Case Presets <span class="text-slate-400 font-medium normal-case">(Scaled λ = 10 cm, 0.1 ns/cm)</span>
+          </h2>
+        </div>
+        <span id="activePresetDesc" class="text-xs font-medium text-slate-500">
+          Select any test case from Section 12 of the Project Report
+        </span>
+      </div>
+
+      <div id="presetBar" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+        <!-- Buttons injected dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== 2. LIVE KPI TELEMETRY & STATE STRIP ==================== -->
+    <section aria-label="Live Telemetry Metrics" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+
+      <!-- Card 1: Normalized Amplitude |r| -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Normalized Amplitude |r|</span>
+          <span id="kpiAmpDot" class="w-3 h-3 rounded-full bg-teal-600 ring-4 ring-teal-50"></span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2.5">
+          <span id="kpiAmplitude" class="text-3xl font-extrabold font-mono text-[#0F172A]">1.75</span>
+          <span id="kpiAngle" class="text-xs font-mono font-semibold text-slate-500">∠ 0.0°</span>
+        </div>
+        <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-500 border-t border-slate-100 pt-2">
+          <span>LOS Baseline: <strong class="font-mono text-slate-700">1.00</strong></span>
+          <span id="kpiReIm" class="font-mono text-slate-600">Re: 1.75, Im: 0.00</span>
+        </div>
+      </div>
+
+      <!-- Card 2: Relative Received Power (dB) + RSSI Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Relative Power (vs LOS)</span>
+          <span id="kpiRssiLabel" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">STRONG RSSI</span>
+        </div>
+        <div class="mt-2 flex items-baseline justify-between">
+          <span id="kpiPowerDb" class="text-3xl font-extrabold font-mono text-teal-700">+4.9 dB</span>
+          <span class="text-[11px] font-mono text-slate-400">20·log₁₀(|r|)</span>
+        </div>
+        <!-- Animated RSSI Signal Strength Meter -->
+        <div class="mt-2.5 space-y-1">
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+            <div id="kpiRssiBar" class="h-full rounded-full transition-all duration-200 bg-teal-600" style="width: 85%;"></div>
+          </div>
+          <div class="flex justify-between text-[10px] font-mono text-slate-400">
+            <span>-20 dB (Fade)</span>
+            <span>0 dB (LOS)</span>
+            <span>+8 dB (Peak)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3: Active Channel State + Mini Finite State Flow -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Channel State (FSM)</span>
+          <span id="kpiStateBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800 border border-teal-300">
+            S2: Constructive Peak
+          </span>
+        </div>
+
+        <!-- Compact Interactive Mini State-Flow Visual (S0 -> S1 -> S2/S3 -> S4) -->
+        <div class="mt-2.5 flex items-center justify-between gap-1 text-[10px] font-bold">
+          <div id="fsmS0" class="flex-1 text-center py-1.5 px-1 rounded-lg border border-blue-300 bg-blue-50 text-blue-800 transition">
+            S0<br/><span class="font-medium text-[9px]">Tx</span>
+          </div>
+          <span class="text-slate-400">→</span>
+          <div id="fsmS1" class="flex-1 text-center py-1.5 px-1 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 transition">
+            S1<br/><span class="font-medium text-[9px]">Path</span>
+          </div>
+          <span class="text-slate-400">→</span>
+          <div class="flex flex-col gap-1 flex-[1.2]">
+            <div id="fsmS2" class="text-center py-0.5 px-1 rounded-md border border-teal-500 bg-teal-600 text-white shadow-sm transition">
+              S2 Peak
+            </div>
+            <div id="fsmS3" class="text-center py-0.5 px-1 rounded-md border border-slate-200 bg-slate-50 text-slate-400 transition">
+              S3 Fade
+            </div>
+          </div>
+          <span class="text-slate-400">→</span>
+          <div id="fsmS4" class="flex-1 text-center py-1.5 px-1 rounded-lg border border-purple-300 bg-purple-50 text-purple-800 transition">
+            S4<br/><span class="font-medium text-[9px]">Rx</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 4: RMS Delay Spread & Max Excess Delay -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Time Dispersion Metrics</span>
+          <span class="text-[11px] font-mono text-slate-400">PDP Stats</span>
+        </div>
+        <div class="mt-2 grid grid-cols-2 gap-3">
+          <div>
+            <div class="text-[11px] text-slate-500">RMS Spread (σ<sub>τ</sub>)</div>
+            <div id="kpiRmsSpread" class="text-2xl font-extrabold font-mono text-[#0F172A]">0.48 <span class="text-xs font-semibold text-slate-500">ns</span></div>
+          </div>
+          <div class="border-l border-slate-100 pl-3">
+            <div class="text-[11px] text-slate-500">Max Excess (τ<sub>max</sub>)</div>
+            <div id="kpiMaxDelay" class="text-2xl font-extrabold font-mono text-[#0F172A]">1.00 <span class="text-xs font-semibold text-slate-500">ns</span></div>
+          </div>
+        </div>
+        <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500 border-t border-slate-100 pt-2">
+          <span>Mean Delay (τ̄): <strong id="kpiMeanTau" class="font-mono text-slate-700">4.36 ns</strong></span>
+          <span>B<sub>c</sub> ≈ <strong id="kpiCohBw" class="font-mono text-blue-700">417 MHz</strong></span>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== 3. ZONE 1: MULTIPATH CANVAS & INTERACTIVE CONTROLS ==================== -->
+    <section aria-label="Zone 1 Multipath Propagation Canvas and Controls" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- Left 8 Columns: Zone 1 Canvas Card -->
+      <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-xs font-bold tracking-wide">ZONE 1</span>
+            <h2 class="text-sm sm:text-base font-bold text-[#0F172A]">
+              Interactive Multipath Propagation Board (Scaled A1 Canvas)
+            </h2>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-semibold">
+            <span class="inline-flex items-center gap-1.5 text-blue-700"><span class="w-2.5 h-2.5 rounded-full bg-[#1D4ED8]"></span>LOS</span>
+            <span class="inline-flex items-center gap-1.5 text-amber-700"><span class="w-2.5 h-2.5 rounded-full bg-[#D97706]"></span>Reflected</span>
+            <span class="inline-flex items-center gap-1.5 text-teal-700"><span class="w-2.5 h-2.5 rounded-full bg-[#0D9488]"></span>Diffracted</span>
+            <span class="inline-flex items-center gap-1.5 text-purple-700"><span class="w-2.5 h-2.5 rounded-full bg-[#7C3AED]"></span>Scattered</span>
+          </div>
+        </div>
+
+        <!-- Responsive Canvas Wrapper -->
+        <div class="relative w-full flex-1 min-h-[340px] sm:min-h-[410px] rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden">
+          <canvas id="canvasZone1" class="block w-full h-full"></canvas>
+        </div>
+
+        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <span>Wavefront dots travel at identical speed <strong class="font-mono text-slate-700">c</strong> — longer strings arrive later with shifted phase <strong class="font-mono text-slate-700">Δφ</strong>.</span>
+          <span class="font-mono bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200">Scale: 1λ = 10 cm | 0.5λ = 5 cm</span>
+        </div>
+      </div>
+
+      <!-- Right 4 Columns: Interactive Controls Sidebar -->
+      <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col gap-4">
+
+        <!-- Prominent Movable Rx Slot (±λ/2) Slider -->
+        <div class="rounded-xl p-3.5 bg-gradient-to-br from-slate-50 to-red-50/40 border border-slate-200 shadow-inner">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label for="sliderRxShift" class="text-xs font-bold uppercase tracking-wide text-[#0F172A] flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
+              Movable Rx Slot (±λ/2)
+            </label>
+            <span id="badgeSweep" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-600 text-white animate-pulse">
+              LIVE SWEEP
+            </span>
+          </div>
+
+          <div class="flex items-baseline justify-between mb-2">
+            <span class="text-[11px] text-slate-500">Multipath Excess Shift Δx</span>
+            <span id="valRxShift" class="font-mono text-sm font-bold text-red-700">+0.0 cm (0.00λ)</span>
+          </div>
+
+          <input id="sliderRxShift" type="range" min="-5.0" max="5.0" step="0.1" value="0.0" class="w-full rx-slider" />
+
+          <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1.5">
+            <button type="button" data-rx="-5" class="rx-quick-btn hover:text-red-700 font-semibold px-1.5 py-0.5 rounded hover:bg-red-100 transition">-5 cm (-0.5λ)</button>
+            <button type="button" data-rx="0" class="rx-quick-btn hover:text-teal-700 font-semibold px-1.5 py-0.5 rounded hover:bg-teal-100 transition">0 cm (Base)</button>
+            <button type="button" data-rx="5" class="rx-quick-btn hover:text-red-700 font-semibold px-1.5 py-0.5 rounded hover:bg-red-100 transition">+5 cm (+0.5λ)</button>
+          </div>
+        </div>
+
+        <!-- Individual Path Controls (1 to 4) -->
+        <div class="flex-1 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Multipath Ray Parameters</h3>
+            <button id="btnResetBaseline" type="button" class="text-[11px] font-semibold text-blue-700 hover:underline">Reset TC-4</button>
+          </div>
+          <div id="pathControlsContainer" class="space-y-2.5 overflow-y-auto pr-0.5">
+            <!-- Path control cards generated via JS -->
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== 4. ZONE 2: WAVE SUPERPOSITION & PHASOR DIAGRAM ==================== -->
+    <section aria-label="Zone 2 Wave Superposition and Phasor Addition" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- Zone 2A: Wave Superposition Oscilloscope (7 cols) -->
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 text-xs font-bold tracking-wide">ZONE 2A</span>
+            <h2 class="text-sm sm:text-base font-bold text-[#0F172A]">
+              Live Wave Superposition Oscilloscope at Receiver (Rx)
+            </h2>
+          </div>
+          <span id="waveModeTag" class="text-[11px] font-bold font-mono px-2 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200">
+            Resultant: Peak |r| = 1.75
+          </span>
+        </div>
+
+        <div class="relative w-full h-[270px] sm:h-[290px] rounded-xl border border-slate-200 bg-slate-50/60 overflow-hidden">
+          <canvas id="canvasWave" class="block w-full h-full"></canvas>
+        </div>
+
+        <p class="mt-2 text-xs text-slate-500">
+          Dashed lines show individual arriving rays; the thick solid curve is their coherent vector sum <span class="font-mono text-slate-700">r(t) = Σ αᵢ sin(ωt − φᵢ)</span>.
+        </p>
+      </div>
+
+      <!-- Zone 2B: Real-Time 2D Phasor Diagram (5 cols) -->
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-bold tracking-wide">ZONE 2B</span>
+            <h2 class="text-sm sm:text-base font-bold text-[#0F172A]">
+              Complex Plane Phasor Addition
+            </h2>
+          </div>
+          <span class="text-[11px] font-mono text-slate-500">Tip-to-Tail Vector Sum</span>
+        </div>
+
+        <div class="relative w-full h-[270px] sm:h-[290px] rounded-xl border border-slate-200 bg-slate-50/60 overflow-hidden">
+          <canvas id="canvasPhasor" class="block w-full h-full"></canvas>
+        </div>
+
+        <p class="mt-2 text-xs text-slate-500">
+          Aligned vectors (<span class="font-mono">0°</span>) reinforce; opposing vectors (<span class="font-mono">180°</span>) fold back toward origin (deep fade).
+        </p>
+      </div>
+
+    </section>
+
+    <!-- ==================== 5. ZONE 3: CHANNEL IMPULSE RESPONSE & PARAMETER TABLE ==================== -->
+    <section aria-label="Zone 3 Channel Impulse Response and Live Parameter Table" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- Zone 3A: Impulse Response h(τ) Stem Plot (6 cols) -->
+      <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-md bg-purple-50 text-purple-800 border border-purple-200 text-xs font-bold tracking-wide">ZONE 3A</span>
+            <h2 class="text-sm sm:text-base font-bold text-[#0F172A]">
+              Channel Impulse Response <span class="font-mono text-purple-700">h(τ) = Σ αᵢ δ(τ − τᵢ)</span>
+            </h2>
+          </div>
+        </div>
+
+        <div class="relative w-full h-[260px] sm:h-[280px] rounded-xl border border-slate-200 bg-slate-50/60 overflow-hidden">
+          <canvas id="canvasImpulse" class="block w-full h-full"></canvas>
+        </div>
+
+        <p class="mt-2 text-xs text-slate-500">
+          Maps each physical string length <span class="font-mono text-slate-700">Lᵢ</span> directly to arrival delay <span class="font-mono text-slate-700">τᵢ = 0.1 × Lᵢ ns</span> and tap gain <span class="font-mono text-slate-700">|αᵢ|</span>.
+        </p>
+      </div>
+
+      <!-- Zone 3B: Live Parameter Calculation Table (6 cols) -->
+      <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-md bg-slate-100 text-[#0F172A] border border-slate-300 text-xs font-bold tracking-wide">ZONE 3B</span>
+              <h2 class="text-sm sm:text-base font-bold text-[#0F172A]">Live Multipath Analytical Table</h2>
+            </div>
+            <span id="tableRefTag" class="text-[11px] font-mono text-slate-500">Ref: L₁ = 40.0 cm</span>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-[#0F172A] text-white">
+                  <th class="py-2.5 px-3 font-semibold">Path</th>
+                  <th class="py-2.5 px-2 font-semibold text-center">Status</th>
+                  <th class="py-2.5 px-2.5 font-semibold text-right font-mono">L<sub>i</sub> (cm)</th>
+                  <th class="py-2.5 px-2.5 font-semibold text-right font-mono">ΔL<sub>i</sub> (λ)</th>
+                  <th class="py-2.5 px-2.5 font-semibold text-right font-mono">τ<sub>i</sub> (ns)</th>
+                  <th class="py-2.5 px-2.5 font-semibold text-right font-mono">Δφ<sub>i</sub> (°)</th>
+                  <th class="py-2.5 px-3 font-semibold text-right font-mono">Gain α<sub>i</sub></th>
+                </tr>
+              </thead>
+              <tbody id="liveTableBody" class="divide-y divide-slate-200 bg-white">
+                <!-- Rows dynamically rendered by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Live Analytical Equation Box -->
+        <div class="mt-3.5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-700 space-y-1">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-slate-500 font-sans font-semibold text-[11px] uppercase tracking-wide">Live Phasor Equations</span>
+            <span class="text-[11px] text-blue-700 font-semibold">λ = 10.0 cm • 0.1 ns/cm</span>
+          </div>
+          <div id="liveFormulaLine1" class="text-[11px] sm:text-xs text-slate-800 break-words">
+            |r| = √(Re² + Im²) = √(1.75² + 0.00²) = 1.75
+          </div>
+          <div id="liveFormulaLine2" class="text-[11px] sm:text-xs text-slate-600 break-words">
+            P_rel = 20·log₁₀(|r| / 1.0) = +4.9 dB  |  σ_τ = 0.48 ns
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="max-w-[1440px] mx-auto px-4 sm:px-6 py-4 text-center text-xs text-slate-400">
+    Uttaranchal Institute of Technology (UIT), Uttaranchal University, Dehradun • B.Tech CSE — Wireless &amp; Mobile Communication Working Model
+  </footer>
+
+  <!-- ==================== PHYSICAL BOARD GUIDE MODAL ==================== -->
+  <div id="boardGuideModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="bg-[#0F172A] text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h2 id="modalTitle" class="text-base sm:text-lg font-bold">Physical A1 Chart Paper Board Build &amp; Viva Guide</h2>
+          <p class="text-xs text-slate-300 mt-0.5">Exact classroom demonstration companion (A1 Size: 59 × 84 cm • Scale 1λ = 10 cm)</p>
+        </div>
+        <button id="btnCloseModal" type="button" class="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Content -->
+      <div class="p-5 overflow-y-auto space-y-5 text-sm text-slate-700">
+
+        <!-- Section A: Board Layout & Exact String Cut Lengths -->
+        <div>
+          <h3 class="text-sm font-bold text-[#0F172A] uppercase tracking-wide mb-2.5 flex items-center gap-2">
+            <span class="w-5 h-5 rounded bg-blue-100 text-blue-800 flex items-center justify-center text-xs font-bold">1</span>
+            A1 Chart Board Zones &amp; Exact String Cut Lengths
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3 text-xs">
+            <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
+              <div class="font-bold text-blue-900 mb-1">Zone 1 (Top 60%)</div>
+              <p class="text-blue-800">Multipath Propagation Canvas: Tx pin (left), Cardboard Building, Rooftop Edge, Tree cutouts, 4 taut strings, and Movable Rx Slot (±5 cm).</p>
+            </div>
+            <div class="p-3 rounded-xl bg-teal-50 border border-teal-200">
+              <div class="font-bold text-teal-900 mb-1">Zone 2 (Bottom-Left)</div>
+              <p class="text-teal-800">Wave Superposition Printouts: Cutout sine strips (1λ = 10 cm) &amp; In-Phase vs. Out-of-Phase flip-card.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-purple-50 border border-purple-200">
+              <div class="font-bold text-purple-900 mb-1">Zone 3 (Bottom-Right)</div>
+              <p class="text-purple-800">Impulse Response &amp; Key: Printed h(τ) stem plot grid, marker table of Lᵢ, ΔLᵢ, τᵢ, αᵢ, and color legend.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
+            <div class="p-2.5 rounded-lg border border-blue-200 bg-white">
+              <div class="font-sans font-bold text-blue-700">Blue (LOS)</div>
+              <div class="mt-0.5 text-slate-800 font-bold">L₁ = 40 cm</div>
+              <div class="text-[11px] text-slate-500">ΔL = 0 (Baseline)</div>
+            </div>
+            <div class="p-2.5 rounded-lg border border-amber-200 bg-white">
+              <div class="font-sans font-bold text-amber-700">Orange (Reflected)</div>
+              <div class="mt-0.5 text-slate-800 font-bold">L₂ = 50 / 55 cm</div>
+              <div class="text-[11px] text-slate-500">1.0λ Peak / 1.5λ Fade</div>
+            </div>
+            <div class="p-2.5 rounded-lg border border-teal-200 bg-white">
+              <div class="font-sans font-bold text-teal-700">Teal (Diffracted)</div>
+              <div class="mt-0.5 text-slate-800 font-bold">L₃ = 55 cm</div>
+              <div class="text-[11px] text-slate-500">ΔL = 15 cm (1.5λ)</div>
+            </div>
+            <div class="p-2.5 rounded-lg border border-purple-200 bg-white">
+              <div class="font-sans font-bold text-purple-700">Purple (Scattered)</div>
+              <div class="mt-0.5 text-slate-800 font-bold">L₄ = 65 cm</div>
+              <div class="text-[11px] text-slate-500">ΔL = 25 cm (2.5λ)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section B: Materials Checklist -->
+        <div>
+          <h3 class="text-sm font-bold text-[#0F172A] uppercase tracking-wide mb-2.5 flex items-center gap-2">
+            <span class="w-5 h-5 rounded bg-amber-100 text-amber-800 flex items-center justify-center text-xs font-bold">2</span>
+            Materials &amp; Tools Checklist
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <label class="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100">
+              <input type="checkbox" checked class="mt-0.5 accent-blue-600 rounded" />
+              <span><strong>A1 Chart Paper (59 × 84 cm)</strong> — White/ivory high-contrast base canvas.</span>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100">
+              <input type="checkbox" checked class="mt-0.5 accent-blue-600 rounded" />
+              <span><strong>Rigid Cardboard / Foam Sheet (60 × 85 cm)</strong> — Holds push pins taut.</span>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100">
+              <input type="checkbox" checked class="mt-0.5 accent-blue-600 rounded" />
+              <span><strong>4 Non-Elastic Strings (1 m each)</strong> — Blue, Orange, Teal, Purple cotton cord.</span>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100">
+              <input type="checkbox" checked class="mt-0.5 accent-blue-600 rounded" />
+              <span><strong>10 Push Pins &amp; Paper Arrows</strong> — Obstacle bounce points &amp; wave direction.</span>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100">
+              <input type="checkbox" checked class="mt-0.5 accent-blue-600 rounded" />
+              <span><strong>Colored Permanent Markers</strong> — Labeling Lᵢ, ΔLᵢ, τᵢ, equations &amp; 10 cm scale bar.</span>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100">
+              <input type="checkbox" checked class="mt-0.5 accent-blue-600 rounded" />
+              <span><strong>A4 Printouts, 30 cm Ruler &amp; Cutter</strong> — Sine strips, h(τ) grid &amp; ±5 cm Rx slot.</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Section C: 4-Step Live Classroom Viva Script -->
+        <div>
+          <h3 class="text-sm font-bold text-[#0F172A] uppercase tracking-wide mb-2.5 flex items-center gap-2">
+            <span class="w-5 h-5 rounded bg-teal-100 text-teal-800 flex items-center justify-center text-xs font-bold">3</span>
+            4-Step Live Classroom Viva Demonstration Script (3–5 Min)
+          </h3>
+          <ol class="space-y-2 text-xs sm:text-sm list-decimal list-inside bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <li><strong>Contrast String Lengths:</strong> Point to the taut Blue LOS string (<span class="font-mono">40 cm</span>) vs. the longer Orange reflected (<span class="font-mono">50 cm</span>) and Purple scattered (<span class="font-mono">65 cm</span>) strings to establish geometric path-length differences.</li>
+            <li><strong>Prove Arrival Delay:</strong> Explain that since all radio waves travel at speed <span class="font-mono">c</span>, the extra <span class="font-mono">10–25 cm</span> directly causes excess arrival delay <span class="font-mono">Δτ = Δd / c</span> and carrier phase shift <span class="font-mono">Δφ = 2πΔd / λ</span>.</li>
+            <li><strong>Demonstrate the ±λ/2 Deep Fade:</strong> Slide the Rx pin by <span class="font-mono">+5 cm (0.5λ)</span> (or click <strong>TC-8 Live Sweep</strong> here). Show the immediate <strong>16.9 dB power drop</strong> from Constructive Peak (<span class="font-mono">+4.9 dB</span>, State S2) to Destructive Deep Fade (<span class="font-mono">−12.0 dB</span>, State S3).</li>
+            <li><strong>Map Strings to Channel Impulse Response:</strong> Trace each colored string down to its matching vertical stem in Zone 3, illustrating Maximum Excess Delay (<span class="font-mono">τ<sub>max</sub></span>) and RMS Delay Spread (<span class="font-mono">σ<sub>τ</sub></span>).</li>
+          </ol>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button id="btnCloseModalFooter" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#0F172A] hover:bg-slate-800 text-white transition">
+          Got It — Back to Simulator
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SIMULATION ENGINE & RENDERING LOGIC ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. CONSTANTS & EXACT REPORT PRESET DEFINITIONS
+      // =========================================================================
+      const LAMBDA_CM = 10.0;        // Scaled reference wavelength (1λ = 10 cm)
+      const NS_PER_CM = 0.1;         // Scaled propagation delay factor (0.1 ns/cm)
+      const BASELINE_AMP = 1.0;      // Unity LOS reference amplitude
+
+      // Canonical path definitions with exact report color coding
+      const PATH_META = [
+        { id: 'los',  name: 'Path 1: Direct LOS',       short: 'LOS',       color: '#1D4ED8', lightBg: '#EFF6FF', border: '#BFDBFE', dash: [] },
+        { id: 'refl', name: 'Path 2: Reflected',        short: 'Reflected', color: '#D97706', lightBg: '#FFFBEB', border: '#FDE68A', dash: [9, 6] },
+        { id: 'diff', name: 'Path 3: Diffracted',       short: 'Diffracted',color: '#0D9488', lightBg: '#F0FDFA', border: '#99F6E4', dash: [12, 4, 3, 4] },
+        { id: 'scat', name: 'Path 4: Scattered',        short: 'Scattered', color: '#7C3AED', lightBg: '#F5F3FF', border: '#DDD6FE', dash: [4, 5] },
+      ];
+
+      // All 8 Test Cases from Section 12 of the Project Report
+      const PRESETS = [
+        {
+          id: 'TC-1',
+          title: 'TC-1: LOS Only',
+          sub: 'Baseline 0.0 dB',
+          desc: 'TC-1: Single unobstructed LOS ray (L₁ = 40 cm, α₁ = 1.00) — 0.0 dB reference baseline.',
+          rxShift: 0.0,
+          sweep: false,
+          paths: [
+            { active: true,  lengthCm: 40.0, gain: 1.00 },
+            { active: false, lengthCm: 50.0, gain: 0.75 },
+            { active: false, lengthCm: 55.0, gain: 0.50 },
+            { active: false, lengthCm: 65.0, gain: 0.30 },
+          ]
+        },
+        {
+          id: 'TC-2',
+          title: 'TC-2: Constructive',
+          sub: 'ΔL=1.0λ (+4.9 dB)',
+          desc: 'TC-2: 2-Path Constructive Peak — LOS (40 cm) + Reflected (50 cm, Δφ = 0°) → |r| = 1.75 (+4.9 dB, State S2).',
+          rxShift: 0.0,
+          sweep: false,
+          paths: [
+            { active: true,  lengthCm: 40.0, gain: 1.00 },
+            { active: true,  lengthCm: 50.0, gain: 0.75 },
+            { active: false, lengthCm: 55.0, gain: 0.50 },
+            { active: false, lengthCm: 65.0, gain: 0.30 },
+          ]
+        },
+        {
+          id: 'TC-3',
+          title: 'TC-3: Deep Fade',
+          sub: 'ΔL=1.5λ (-12.0 dB)',
+          desc: 'TC-3: 2-Path Destructive Fade — LOS (40 cm) + Reflected (55 cm, Δφ = 180°) → |r| = 0.25 (−12.0 dB, State S3).',
+          rxShift: 0.0,
+          sweep: false,
+          paths: [
+            { active: true,  lengthCm: 40.0, gain: 1.00 },
+            { active: true,  lengthCm: 55.0, gain: 0.75 },
+            { active: false, lengthCm: 55.0, gain: 0.50 },
+            { active: false, lengthCm: 65.0, gain: 0.30 },
+          ]
+        },
+        {
+          id: 'TC-4',
+          title: 'TC-4: 4-Path Urban',
+          sub: 'All 4 Rays Active',
+          desc: 'TC-4: Full 4-Path Urban Channel — LOS (40 cm), Reflected (50 cm), Diffracted (55 cm), Scattered (65 cm).',
+          rxShift: 0.0,
+          sweep: false,
+          paths: [
+            { active: true,  lengthCm: 40.0, gain: 1.00 },
+            { active: true,  lengthCm: 50.0, gain: 0.75 },
+            { active: true,  lengthCm: 55.0, gain: 0.50 },
+            { active: true,  lengthCm: 65.0, gain: 0.30 },
+          ]
+        },
+        {
+          id: 'TC-5',
+          title: 'TC-5: Quadrature',
+          sub: 'Δφ=90° (+1.9 dB)',
+          desc: 'TC-5: Orthogonal Quadrature Superposition — LOS (40 cm) + Reflected (52.5 cm, Δφ = 90°) → |r| = 1.25 (+1.9 dB).',
+          rxShift: 0.0,
+          sweep: false,
+          paths: [
+            { active: true,  lengthCm: 40.0, gain: 1.00 },
+            { active: true,  lengthCm: 52.5, gain: 0.75 },
+            { active: false, lengthCm: 55.0, gain: 0.50 },
+            { active: false, lengthCm: 65.0, gain: 0.30 },
+          ]
+        },
+        {
+          id: 'TC-6',
+          title: 'TC-6: Equal Null',
+          sub: '|r|=0.00 (-∞ dB)',
+          desc: 'TC-6: Complete Equal-Gain Cancellation — LOS (40 cm, α=1.0) + Reflected (55 cm, α=1.0, Δφ=180°) → |r| = 0.00.',
+          rxShift: 0.0,
+          sweep: false,
+          paths: [
+            { active: true,  lengthCm: 40.0, gain: 1.00 },
+            { active: true,  lengthCm: 55.0, gain: 1.00 },
+            { active: false, lengthCm: 55.0, gain: 0.50 },
+            { active: false, lengthCm: 65.0, gain: 0.30 },
+          ]
+        },
+        {
+          id: 'TC-7',
+          title: 'TC-7: 3-Path NLOS',
+          sub: 'LOS Blocked',
+          desc: 'TC-7: NLOS Blocked Channel — Direct LOS off; only Reflected (50 cm), Diffracted (55 cm) & Scattered (65 cm) active.',
+          rxShift: 0.0,
+          sweep: false,
+          paths: [
+            { active: false, lengthCm: 40.0, gain: 1.00 },
+            { active: true,  lengthCm: 50.0, gain: 0.75 },
+            { active: true,  lengthCm: 55.0, gain: 0.50 },
+            { active: true,  lengthCm: 65.0, gain: 0.30 },
+          ]
+        },
+        {
+          id: 'TC-8',
+          title: 'TC-8: ±λ/2 Sweep',
+          sub: 'Live 16.9 dB Swing',
+          desc: 'TC-8: Live Movable Rx Slot Sweep (0 cm ↔ +5 cm) — Watch real-time 16.9 dB swing between State S2 (+4.9 dB) and State S3 (−12.0 dB)!',
+          rxShift: 0.0,
+          sweep: true,
+          paths: [
+            { active: true,  lengthCm: 40.0, gain: 1.00 },
+            { active: true,  lengthCm: 50.0, gain: 0.75 },
+            { active: false, lengthCm: 55.0, gain: 0.50 },
+            { active: false, lengthCm: 65.0, gain: 0.30 },
+          ]
+        }
+      ];
+
+      // =========================================================================
+      // 2. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        activePresetId: 'TC-2',
+        isPlaying: true,
+        sweepActive: false,
+        sweepPhase: 0.0,
+        wavePhase: 0.0,
+        rxShiftCm: 0.0, // -5.0 cm to +5.0 cm (±0.5λ)
+        paths: [
+          { active: true,  lengthCm: 40.0, gain: 1.00 },
+          { active: true,  lengthCm: 50.0, gain: 0.75 },
+          { active: false, lengthCm: 55.0, gain: 0.50 },
+          { active: false, lengthCm: 65.0, gain: 0.30 },
+        ]
+      };
+
+      // Canvas references and logical CSS pixel sizes
+      const canvases = {
+        zone1:   { el: null, ctx: null, w: 600, h: 380 },
+        wave:    { el: null, ctx: null, w: 500, h: 280 },
+        phasor:  { el: null, ctx: null, w: 360, h: 280 },
+        impulse: { el: null, ctx: null, w: 500, h: 270 },
+      };
+
+      // =========================================================================
+      // 3. EXACT ANALYTICAL ENGINE (100% MATCH TO REPORT EQUATIONS)
+      // =========================================================================
+      function computeChannelMetrics() {
+        const activeIndices = [];
+        state.paths.forEach((p, i) => {
+          if (p.active) activeIndices.push(i);
+        });
+
+        // Reference path index: Path 0 (LOS) if active, else shortest active path (NLOS)
+        let refIndex = -1;
+        if (state.paths[0].active) {
+          refIndex = 0;
+        } else if (activeIndices.length > 0) {
+          refIndex = activeIndices.reduce((minIdx, idx) =>
+            state.paths[idx].lengthCm < state.paths[minIdx].lengthCm ? idx : minIdx,
+            activeIndices[0]
+          );
+        }
+
+        // Compute effective lengths with Rx slider offset applied to multipath excess length
+        const pathDetails = state.paths.map((p, idx) => {
+          const isRef = (idx === refIndex);
+          const effLength = (isRef || refIndex === -1)
+            ? p.lengthCm
+            : Math.max(10.0, p.lengthCm + state.rxShiftCm);
+          return {
+            index: idx,
+            meta: PATH_META[idx],
+            active: p.active,
+            baseLength: p.lengthCm,
+            effLength: effLength,
+            gain: p.gain,
+            isRef: isRef,
+            dL: 0,
+            dLLambda: 0,
+            tauNs: effLength * NS_PER_CM,
+            phiRad: 0,
+            phiDeg: 0,
+            re: 0,
+            im: 0
+          };
+        });
+
+        const L_ref = (refIndex !== -1) ? pathDetails[refIndex].effLength : state.paths[0].lengthCm;
+
+        let reSum = 0.0;
+        let imSum = 0.0;
+        let pSum = 0.0;
+        let tNum = 0.0;
+        let t2Num = 0.0;
+        const activeTaus = [];
+
+        pathDetails.forEach((pd) => {
+          pd.dL = pd.effLength - L_ref;
+          pd.dLLambda = pd.dL / LAMBDA_CM;
+          pd.phiRad = (2.0 * Math.PI * pd.dL) / LAMBDA_CM;
+
+          // Clean wrapped angle in [0°, 360°)
+          let deg = ((pd.dLLambda * 360.0) % 360.0 + 360.0) % 360.0;
+          if (Math.abs(deg - 360.0) < 1e-4 || Math.abs(deg) < 1e-4) deg = 0.0;
+          pd.phiDeg = deg;
+
+          pd.re = pd.gain * Math.cos(pd.phiRad);
+          pd.im = pd.gain * Math.sin(pd.phiRad);
+
+          if (pd.active) {
+            reSum += pd.re;
+            imSum += pd.im;
+            const pwr = pd.gain * pd.gain;
+            pSum += pwr;
+            tNum += pwr * pd.tauNs;
+            t2Num += pwr * pd.tauNs * pd.tauNs;
+            activeTaus.push(pd.tauNs);
+          }
+        });
+
+        const amp = Math.hypot(reSum, imSum);
+        const resAngleRad = Math.atan2(imSum, reSum);
+        let resAngleDeg = (resAngleRad * 180.0) / Math.PI;
+        if (Math.abs(resAngleDeg) < 1e-3 || amp < 1e-6) resAngleDeg = 0.0;
+
+        // Relative power in dB vs unity LOS baseline (1.0)
+        const isNull = amp < 1e-6;
+        const relDb = isNull ? -Infinity : 20.0 * Math.log10(amp / BASELINE_AMP);
+
+        // Power-weighted delay spread statistics
+        const meanTau = pSum > 0 ? tNum / pSum : 0.0;
+        const variance = pSum > 0 ? Math.max(0.0, (t2Num / pSum) - (meanTau * meanTau)) : 0.0;
+        const rmsSpread = Math.sqrt(variance);
+        const maxExcessDelay = activeTaus.length > 1
+          ? Math.max(...activeTaus) - Math.min(...activeTaus)
+          : 0.0;
+
+        // Coherence bandwidth approximation Bc ≈ 1 / (5 * σ_τ) in MHz (since σ_τ is in ns -> 1000 / (5 * σ_τ))
+        const coherenceBwMHz = rmsSpread > 1e-4 ? (1000.0 / (5.0 * rmsSpread)) : Infinity;
+
+        // Determine Finite State Machine channel classification
+        let channelState = 'COMPOSITE'; // 'NONE' | 'LOS_BASE' | 'PEAK' | 'FADE' | 'COMPOSITE'
+        if (activeIndices.length === 0) {
+          channelState = 'NONE';
+        } else if (activeIndices.length === 1 && state.paths[0].active) {
+          channelState = 'LOS_BASE';
+        } else if (isNull || relDb <= -6.0) {
+          channelState = 'FADE';
+        } else if (relDb >= 2.0) {
+          channelState = 'PEAK';
+        } else {
+          channelState = 'COMPOSITE';
+        }
+
+        return {
+          pathDetails,
+          activeCount: activeIndices.length,
+          refIndex,
+          L_ref,
+          reSum,
+          imSum,
+          amp,
+          resAngleRad,
+          resAngleDeg,
+          isNull,
+          relDb,
+          meanTau,
+          rmsSpread,
+          maxExcessDelay,
+          coherenceBwMHz,
+          channelState
+        };
+      }
+
+      // =========================================================================
+      // 4. UI INITIALIZATION & DOM UPDATERS
+      // =========================================================================
+      function buildPresetBar() {
+        const container = document.getElementById('presetBar');
+        container.innerHTML = '';
+        PRESETS.forEach((preset) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.presetId = preset.id;
+          btn.className = 'preset-btn text-left p-2.5 rounded-xl border transition duration-150 flex flex-col justify-between focus:outline-none focus:ring-2 focus:ring-blue-500';
+          btn.innerHTML = `
+            <span class="text-xs font-bold leading-tight">${preset.title}</span>
+            <span class="text-[10px] font-mono mt-1 opacity-80">${preset.sub}</span>
+          `;
+          btn.addEventListener('click', () => applyPreset(preset.id));
+          container.appendChild(btn);
+        });
+      }
+
+      function updatePresetButtonStyles() {
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          const isActive = btn.dataset.presetId === state.activePresetId;
+          const isSweepBtn = btn.dataset.presetId === 'TC-8';
+          if (isActive) {
+            btn.className = isSweepBtn
+              ? 'preset-btn text-left p-2.5 rounded-xl border border-red-600 bg-red-600 text-white shadow-md transition flex flex-col justify-between'
+              : 'preset-btn text-left p-2.5 rounded-xl border border-[#0F172A] bg-[#0F172A] text-white shadow-md transition flex flex-col justify-between';
+          } else {
+            btn.className = isSweepBtn
+              ? 'preset-btn text-left p-2.5 rounded-xl border border-red-200 bg-red-50/60 hover:bg-red-100/80 text-red-900 transition flex flex-col justify-between'
+              : 'preset-btn text-left p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-100 text-slate-800 transition flex flex-col justify-between';
+          }
+        });
+      }
+
+      function buildPathControls() {
+        const container = document.getElementById('pathControlsContainer');
+        container.innerHTML = '';
+
+        PATH_META.forEach((meta, idx) => {
+          const p = state.paths[idx];
+          const card = document.createElement('div');
+          card.id = `pathCard_${idx}`;
+          card.className = 'rounded-xl border p-2.5 transition';
+          card.style.borderColor = p.active ? meta.border : '#E2E8F0';
+          card.style.backgroundColor = p.active ? meta.lightBg : '#F8FAFC';
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <input id="chkPath_${idx}" type="checkbox" ${p.active ? 'checked' : ''} class="w-4 h-4 rounded accent-[#0F172A] cursor-pointer" />
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${meta.color}"></span>
+                <span class="text-xs font-bold text-[#0F172A]">${meta.name}</span>
+              </label>
+              <span id="badgePathLen_${idx}" class="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-700">${p.lengthCm.toFixed(1)} cm</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <div class="flex justify-between text-[10px] text-slate-500 mb-0.5">
+                  <span>Length L<sub>${idx + 1}</sub></span>
+                  <span id="lblLen_${idx}" class="font-mono font-semibold text-slate-700">${p.lengthCm.toFixed(1)} cm</span>
+                </div>
+                <input id="rngLen_${idx}" type="range" min="35" max="75" step="0.5" value="${p.lengthCm}" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-slate-500 mb-0.5">
+                  <span>Tap Gain α<sub>${idx + 1}</sub></span>
+                  <span id="lblGain_${idx}" class="font-mono font-semibold text-slate-700">${p.gain.toFixed(2)}</span>
+                </div>
+                <input id="rngGain_${idx}" type="range" min="0.10" max="1.00" step="0.05" value="${p.gain}" class="w-full" />
+              </div>
+            </div>
+          `;
+          container.appendChild(card);
+
+          // Event listeners for toggle, length, and gain
+          document.getElementById(`chkPath_${idx}`).addEventListener('change', (e) => {
+            stopSweepIfCustom();
+            state.paths[idx].active = e.target.checked;
+            syncControlsFromState();
+            updateDashboard();
+          });
+
+          document.getElementById(`rngLen_${idx}`).addEventListener('input', (e) => {
+            stopSweepIfCustom();
+            state.paths[idx].lengthCm = parseFloat(e.target.value);
+            syncControlsFromState();
+            updateDashboard();
+          });
+
+          document.getElementById(`rngGain_${idx}`).addEventListener('input', (e) => {
+            stopSweepIfCustom();
+            state.paths[idx].gain = parseFloat(e.target.value);
+            syncControlsFromState();
+            updateDashboard();
+          });
+        });
+      }
+
+      function stopSweepIfCustom() {
+        if (state.sweepActive) {
+          state.sweepActive = false;
+        }
+        state.activePresetId = 'CUSTOM';
+        document.getElementById('activePresetDesc').textContent = 'Custom Parameter Mode — Adjust sliders or pick any preset above.';
+        updatePresetButtonStyles();
+      }
+
+      function syncControlsFromState() {
+        const rxSlider = document.getElementById('sliderRxShift');
+        rxSlider.value = state.rxShiftCm.toFixed(1);
+        const sign = state.rxShiftCm >= 0 ? '+' : '';
+        document.getElementById('valRxShift').textContent =
+          `${sign}${state.rxShiftCm.toFixed(1)} cm (${sign}${(state.rxShiftCm / LAMBDA_CM).toFixed(2)}λ)`;
+
+        const badgeSweep = document.getElementById('badgeSweep');
+        badgeSweep.classList.toggle('hidden', !state.sweepActive);
+
+        PATH_META.forEach((meta, idx) => {
+          const p = state.paths[idx];
+          const card = document.getElementById(`pathCard_${idx}`);
+          card.style.borderColor = p.active ? meta.border : '#E2E8F0';
+          card.style.backgroundColor = p.active ? meta.lightBg : '#F8FAFC';
+          card.style.opacity = p.active ? '1' : '0.68';
+
+          document.getElementById(`chkPath_${idx}`).checked = p.active;
+          document.getElementById(`rngLen_${idx}`).value = p.lengthCm;
+          document.getElementById(`rngGain_${idx}`).value = p.gain;
+          document.getElementById(`lblLen_${idx}`).textContent = `${p.lengthCm.toFixed(1)} cm`;
+          document.getElementById(`badgePathLen_${idx}`).textContent = `${p.lengthCm.toFixed(1)} cm`;
+          document.getElementById(`lblGain_${idx}`).textContent = p.gain.toFixed(2);
+        });
+      }
+
+      function applyPreset(presetId) {
+        const preset = PRESETS.find((p) => p.id === presetId);
+        if (!preset) return;
+
+        state.activePresetId = preset.id;
+        state.rxShiftCm = preset.rxShift;
+        state.sweepActive = preset.sweep;
+        if (preset.sweep) {
+          state.sweepPhase = 0.0;
+          state.isPlaying = true;
+          updatePlayPauseUI();
+        }
+
+        preset.paths.forEach((cfg, idx) => {
+          state.paths[idx].active = cfg.active;
+          state.paths[idx].lengthCm = cfg.lengthCm;
+          state.paths[idx].gain = cfg.gain;
+        });
+
+        document.getElementById('activePresetDesc').textContent = preset.desc;
+        updatePresetButtonStyles();
+        syncControlsFromState();
+        updateDashboard();
+      }
+
+      function updatePlayPauseUI() {
+        document.getElementById('iconPause').classList.toggle('hidden', !state.isPlaying);
+        document.getElementById('iconPlay').classList.toggle('hidden', state.isPlaying);
+        document.getElementById('txtPlayPause').textContent = state.isPlaying ? 'Pause Waves' : 'Play Waves';
+      }
+
+      // =========================================================================
+      // 5. UPDATE TELEMETRY KPIs, FSM DIAGRAM, & LIVE TABLE
+      // =========================================================================
+      let latestMetrics = null;
+
+      function updateDashboard() {
+        const m = computeChannelMetrics();
+        latestMetrics = m;
+
+        // --- KPI Card 1: Amplitude ---
+        document.getElementById('kpiAmplitude').textContent = m.amp.toFixed(2);
+        document.getElementById('kpiAngle').textContent = `∠ ${m.resAngleDeg.toFixed(1)}°`;
+        document.getElementById('kpiReIm').textContent = `Re: ${m.reSum.toFixed(2)}, Im: ${m.imSum.toFixed(2)}`;
+
+        const ampDot = document.getElementById('kpiAmpDot');
+        const pwrEl = document.getElementById('kpiPowerDb');
+        const rssiLabel = document.getElementById('kpiRssiLabel');
+        const rssiBar = document.getElementById('kpiRssiBar');
+        const stateBadge = document.getElementById('kpiStateBadge');
+        const waveTag = document.getElementById('waveModeTag');
+
+        // --- KPI Card 2: Relative Power & RSSI ---
+        const powerStr = m.isNull
+          ? '−∞ dB'
+          : `${m.relDb >= 0 ? '+' : '−'}${Math.abs(m.relDb).toFixed(1)} dB`;
+        pwrEl.textContent = powerStr;
+
+        // Map -20 dB .. +8 dB to 0% .. 100% bar width
+        const barPct = m.isNull
+          ? 2
+          : Math.max(4, Math.min(100, ((m.relDb + 20.0) / 28.0) * 100.0));
+        rssiBar.style.width = `${barPct}%`;
+
+        // Color coding & labels by Channel State
+        if (m.channelState === 'PEAK') {
+          ampDot.className = 'w-3 h-3 rounded-full bg-teal-600 ring-4 ring-teal-50';
+          pwrEl.className = 'text-3xl font-extrabold font-mono text-teal-700';
+          rssiBar.className = 'h-full rounded-full transition-all duration-150 bg-teal-600';
+          rssiLabel.textContent = 'PEAK RSSI';
+          rssiLabel.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200';
+          stateBadge.textContent = 'S2: Constructive Peak';
+          stateBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800 border border-teal-300';
+          waveTag.textContent = `Constructive Peak |r| = ${m.amp.toFixed(2)}`;
+          waveTag.className = 'text-[11px] font-bold font-mono px-2 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200';
+        } else if (m.channelState === 'FADE') {
+          ampDot.className = 'w-3 h-3 rounded-full bg-red-600 ring-4 ring-red-100';
+          pwrEl.className = 'text-3xl font-extrabold font-mono text-red-600';
+          rssiBar.className = 'h-full rounded-full transition-all duration-150 bg-red-600';
+          rssiLabel.textContent = 'DEEP FADE';
+          rssiLabel.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200';
+          stateBadge.textContent = 'S3: Destructive Fade';
+          stateBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-800 border border-red-300';
+          waveTag.textContent = `Deep Fade |r| = ${m.amp.toFixed(2)}`;
+          waveTag.className = 'text-[11px] font-bold font-mono px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200';
+        } else if (m.channelState === 'LOS_BASE') {
+          ampDot.className = 'w-3 h-3 rounded-full bg-blue-700 ring-4 ring-blue-50';
+          pwrEl.className = 'text-3xl font-extrabold font-mono text-blue-700';
+          rssiBar.className = 'h-full rounded-full transition-all duration-150 bg-blue-600';
+          rssiLabel.textContent = 'LOS BASELINE';
+          rssiLabel.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200';
+          stateBadge.textContent = 'Direct LOS Reference';
+          stateBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-300';
+          waveTag.textContent = `Single LOS |r| = ${m.amp.toFixed(2)}`;
+          waveTag.className = 'text-[11px] font-bold font-mono px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200';
+        } else if (m.channelState === 'NONE') {
+          ampDot.className = 'w-3 h-3 rounded-full bg-slate-400 ring-4 ring-slate-100';
+          pwrEl.className = 'text-3xl font-extrabold font-mono text-slate-400';
+          rssiBar.className = 'h-full rounded-full transition-all duration-150 bg-slate-400';
+          rssiLabel.textContent = 'NO SIGNAL';
+          rssiLabel.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200';
+          stateBadge.textContent = 'S0: Idle (No Paths)';
+          stateBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300';
+          waveTag.textContent = 'No Active Rays';
+          waveTag.className = 'text-[11px] font-bold font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200';
+        } else {
+          ampDot.className = 'w-3 h-3 rounded-full bg-purple-600 ring-4 ring-purple-50';
+          pwrEl.className = 'text-3xl font-extrabold font-mono text-indigo-700';
+          rssiBar.className = 'h-full rounded-full transition-all duration-150 bg-indigo-600';
+          rssiLabel.textContent = 'COMPOSITE';
+          rssiLabel.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200';
+          stateBadge.textContent = 'Composite / Intermediate';
+          stateBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-300';
+          waveTag.textContent = `Composite |r| = ${m.amp.toFixed(2)}`;
+          waveTag.className = 'text-[11px] font-bold font-mono px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200';
+        }
+
+        // --- KPI Card 3: Mini FSM Highlighting ---
+        const s0 = document.getElementById('fsmS0');
+        const s1 = document.getElementById('fsmS1');
+        const s2 = document.getElementById('fsmS2');
+        const s3 = document.getElementById('fsmS3');
+        const s4 = document.getElementById('fsmS4');
+
+        const hasSignal = m.activeCount > 0;
+        const isMultipath = m.activeCount >= 2 || (!state.paths[0].active && m.activeCount >= 1);
+
+        s0.className = hasSignal
+          ? 'flex-1 text-center py-1.5 px-1 rounded-lg border border-blue-500 bg-blue-600 text-white shadow-sm transition'
+          : 'flex-1 text-center py-1.5 px-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 transition';
+
+        s1.className = isMultipath
+          ? 'flex-1 text-center py-1.5 px-1 rounded-lg border border-amber-500 bg-amber-500 text-white shadow-sm transition'
+          : 'flex-1 text-center py-1.5 px-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 transition';
+
+        s2.className = m.channelState === 'PEAK'
+          ? 'text-center py-0.5 px-1 rounded-md border border-teal-600 bg-teal-600 text-white shadow-sm transition'
+          : (m.channelState === 'COMPOSITE'
+              ? 'text-center py-0.5 px-1 rounded-md border border-indigo-300 bg-indigo-50 text-indigo-700 transition'
+              : 'text-center py-0.5 px-1 rounded-md border border-slate-200 bg-slate-50 text-slate-400 transition');
+
+        s3.className = m.channelState === 'FADE'
+          ? 'text-center py-0.5 px-1 rounded-md border border-red-600 bg-red-600 text-white shadow-sm transition'
+          : (m.channelState === 'COMPOSITE'
+              ? 'text-center py-0.5 px-1 rounded-md border border-indigo-300 bg-indigo-50 text-indigo-700 transition'
+              : 'text-center py-0.5 px-1 rounded-md border border-slate-200 bg-slate-50 text-slate-400 transition');
+
+        s4.className = hasSignal
+          ? 'flex-1 text-center py-1.5 px-1 rounded-lg border border-purple-500 bg-purple-600 text-white shadow-sm transition'
+          : 'flex-1 text-center py-1.5 px-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 transition';
+
+        // --- KPI Card 4: Time Dispersion ---
+        document.getElementById('kpiRmsSpread').innerHTML = `${m.rmsSpread.toFixed(2)} <span class="text-xs font-semibold text-slate-500">ns</span>`;
+        document.getElementById('kpiMaxDelay').innerHTML = `${m.maxExcessDelay.toFixed(2)} <span class="text-xs font-semibold text-slate-500">ns</span>`;
+        document.getElementById('kpiMeanTau').textContent = `${m.meanTau.toFixed(2)} ns`;
+        document.getElementById('kpiCohBw').textContent = isFinite(m.coherenceBwMHz)
+          ? `${Math.round(m.coherenceBwMHz)} MHz`
+          : '∞ (Flat)';
+
+        // --- Zone 3B: Live Parameter Table ---
+        const refLabel = m.refIndex >= 0
+          ? `Ref: L${m.refIndex + 1} (${PATH_META[m.refIndex].short}) = ${m.L_ref.toFixed(1)} cm`
+          : 'No Active Reference';
+        document.getElementById('tableRefTag').textContent = refLabel;
+
+        const tbody = document.getElementById('liveTableBody');
+        tbody.innerHTML = m.pathDetails.map((pd) => {
+          const rowClass = pd.active ? 'hover:bg-slate-50' : 'bg-slate-50/70 text-slate-400';
+          const statusBadge = pd.active
+            ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">ON</span>`
+            : `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-400 border border-slate-200">OFF</span>`;
+          const dLSign = pd.dL > 0 ? '+' : '';
+          return `
+            <tr class="${rowClass}">
+              <td class="py-2 px-3 font-semibold whitespace-nowrap">
+                <span class="inline-block w-2.5 h-2.5 rounded-full mr-1.5 align-middle" style="background:${pd.meta.color}; opacity:${pd.active ? 1 : 0.35}"></span>
+                ${pd.meta.short}${pd.isRef && pd.active ? ' <span class="text-[10px] text-slate-400">(Ref)</span>' : ''}
+              </td>
+              <td class="py-2 px-2 text-center">${statusBadge}</td>
+              <td class="py-2 px-2.5 text-right font-mono font-medium">${pd.effLength.toFixed(1)}</td>
+              <td class="py-2 px-2.5 text-right font-mono">${dLSign}${pd.dLLambda.toFixed(2)}λ</td>
+              <td class="py-2 px-2.5 text-right font-mono">${pd.tauNs.toFixed(2)}</td>
+              <td class="py-2 px-2.5 text-right font-mono font-semibold">${pd.phiDeg.toFixed(0)}°</td>
+              <td class="py-2 px-3 text-right font-mono font-bold">${pd.gain.toFixed(2)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        // Update live formula readout
+        document.getElementById('liveFormulaLine1').textContent =
+          `|r| = √(Re² + Im²) = √((${m.reSum.toFixed(2)})² + (${m.imSum.toFixed(2)})²) = ${m.amp.toFixed(2)} ∠ ${m.resAngleDeg.toFixed(1)}°`;
+        document.getElementById('liveFormulaLine2').textContent =
+          `P_rel = 20·log₁₀(|r| / 1.0) = ${powerStr}   |   τ_max = ${m.maxExcessDelay.toFixed(2)} ns   |   σ_τ = ${m.rmsSpread.toFixed(2)} ns`;
+
+        // Immediately redraw static/instantaneous canvases
+        drawImpulseResponse(m);
+        if (!state.isPlaying) {
+          drawZone1(m);
+          drawWaveSuperposition(m);
+          drawPhasorDiagram(m);
+        }
+      }
+
+      // =========================================================================
+      // 6. HiDPI CANVAS SIZING HELPER
+      // =========================================================================
+      function resizeCanvas(entry) {
+        const rect = entry.el.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(240, Math.floor(rect.width));
+        const h = Math.max(200, Math.floor(rect.height));
+        entry.w = w;
+        entry.h = h;
+        entry.el.width = Math.floor(w * dpr);
+        entry.el.height = Math.floor(h * dpr);
+        entry.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function resizeAllCanvases() {
+        Object.values(canvases).forEach(resizeCanvas);
+        if (latestMetrics) {
+          drawZone1(latestMetrics);
+          drawWaveSuperposition(latestMetrics);
+          drawPhasorDiagram(latestMetrics);
+          drawImpulseResponse(latestMetrics);
+        }
+      }
+
+      // Utility: draw rounded rectangle path
+      function roundRectPath(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      // Utility: draw crisp arrowhead at (x2, y2) pointing from (x1, y1)
+      function drawArrowHead(ctx, x1, y1, x2, y2, size, color) {
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - size * Math.cos(angle - Math.PI / 6), y2 - size * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - size * Math.cos(angle + Math.PI / 6), y2 - size * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 7. ZONE 1 RENDERER — INTERACTIVE MULTIPATH PROPAGATION CANVAS
+      // =========================================================================
+      function drawZone1(m) {
+        const { ctx, w, h } = canvases.zone1;
+        ctx.clearRect(0, 0, w, h);
+
+        // 1. Subtle Blueprint Grid Background
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 0.7;
+        const gridStep = 28;
+        for (let x = gridStep; x < w; x += gridStep) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = gridStep; y < h; y += gridStep) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+
+        // Ground Band
+        const groundY = h - 54;
+        ctx.fillStyle = '#EEF2F6';
+        ctx.fillRect(0, groundY, w, h - groundY);
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(w, groundY); ctx.stroke();
+
+        // Key Geometric Coordinates
+        const txX = Math.max(58, w * 0.105);
+        const txAntY = h * 0.43;
+
+        // Movable Rx Slot geometry (horizontal ±λ/2 movement on right side)
+        const slotCenterX = w - Math.max(76, w * 0.125);
+        const slotHalfSpan = Math.min(34, w * 0.048);
+        const rxShiftPx = (state.rxShiftCm / 5.0) * slotHalfSpan;
+        const rxX = slotCenterX + rxShiftPx;
+        const rxAntY = h * 0.47;
+
+        // Obstacles coordinates
+        const bldgW = Math.min(132, w * 0.19);
+        const bldgH = Math.min(72, h * 0.19);
+        const bldgX = w * 0.49 - bldgW / 2;
+        const bldgY = Math.max(32, h * 0.09);
+        const reflBounce = { x: w * 0.49, y: bldgY + bldgH };
+
+        const roofW = Math.min(80, w * 0.11);
+        const roofX = w * 0.49 - roofW / 2;
+        const roofTopY = h * 0.56;
+        const diffCorner = { x: w * 0.49, y: roofTopY - 4 };
+
+        const treeX = w * 0.70;
+        const treeCanopyY = groundY - 46;
+        const treeRadius = Math.min(24, h * 0.068);
+        const scatPoint = { x: treeX, y: treeCanopyY - 2 };
+
+        // 2. Draw Obstacles
+        // --- Building Wall (Reflector) ---
+        ctx.save();
+        ctx.fillStyle = '#CBD5E1';
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 2;
+        roundRectPath(ctx, bldgX, bldgY, bldgW, bldgH, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Building Windows
+        ctx.fillStyle = '#F8FAFC';
+        ctx.strokeStyle = '#64748B';
+        ctx.lineWidth = 1;
+        const cols = 4, rows = 2;
+        const padX = bldgW * 0.10, padY = bldgH * 0.16;
+        const winW = (bldgW - padX * 2 - (cols - 1) * 8) / cols;
+        const winH = (bldgH - padY * 2 - (rows - 1) * 8) / rows;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            ctx.fillRect(bldgX + padX + c * (winW + 8), bldgY + padY + r * (winH + 8), winW, winH);
+            ctx.strokeRect(bldgX + padX + c * (winW + 8), bldgY + padY + r * (winH + 8), winW, winH);
+          }
+        }
+        ctx.fillStyle = '#B45309';
+        ctx.font = '700 11.5px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Building Wall (Reflector)', w * 0.49, bldgY - 10);
+        ctx.restore();
+
+        // --- Rooftop Edge (Diffractor) ---
+        ctx.save();
+        ctx.fillStyle = '#94A3B8';
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 2;
+        ctx.fillRect(roofX, roofTopY, roofW, groundY - roofTopY);
+        ctx.strokeRect(roofX, roofTopY, roofW, groundY - roofTopY);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '700 10.5px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Rooftop', w * 0.49, roofTopY + 26);
+        ctx.fillText('Edge', w * 0.49, roofTopY + 39);
+        ctx.font = '600 9.5px Inter, sans-serif';
+        ctx.fillText('(Diffractor)', w * 0.49, roofTopY + 52);
+        ctx.restore();
+
+        // --- Tree / Clutter (Scatterer) ---
+        ctx.save();
+        ctx.strokeStyle = '#78350F';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(treeX, groundY);
+        ctx.lineTo(treeX, treeCanopyY + treeRadius - 4);
+        ctx.stroke();
+
+        ctx.fillStyle = '#86EFAC';
+        ctx.strokeStyle = '#15803D';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(treeX, treeCanopyY, treeRadius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#6D28D9';
+        ctx.font = '700 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Tree / Clutter', treeX, groundY + 18);
+        ctx.font = '600 10px Inter, sans-serif';
+        ctx.fillText('(Scatterer)', treeX, groundY + 32);
+        ctx.restore();
+
+        // --- Movable Rx Slot (±λ/2) Guide Box ---
+        ctx.save();
+        const slotBoxX = slotCenterX - slotHalfSpan - 24;
+        const slotBoxW = (slotHalfSpan + 24) * 2;
+        const slotBoxY = rxAntY - 26;
+        const slotBoxH = (groundY - rxAntY) + 18;
+        ctx.fillStyle = 'rgba(254, 226, 226, 0.35)';
+        ctx.strokeStyle = '#EF4444';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([5, 4]);
+        roundRectPath(ctx, slotBoxX, slotBoxY, slotBoxW, slotBoxH, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Horizontal Slide Track
+        const trackY = rxAntY + 64;
+        ctx.strokeStyle = '#DC2626';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(slotCenterX - slotHalfSpan, trackY);
+        ctx.lineTo(slotCenterX + slotHalfSpan, trackY);
+        ctx.stroke();
+
+        // Track ticks (-0.5λ, 0, +0.5λ)
+        [-1, 0, 1].forEach((t) => {
+          const tx = slotCenterX + t * slotHalfSpan;
+          ctx.beginPath();
+          ctx.moveTo(tx, trackY - 5);
+          ctx.lineTo(tx, trackY + 5);
+          ctx.stroke();
+        });
+
+        ctx.fillStyle = '#B91C1C';
+        ctx.font = '700 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Movable Rx Slot (±λ/2)', slotCenterX, slotBoxY - 6);
+        ctx.restore();
+
+        // 3. Draw All 4 Signal Paths with Traveling Waves & Phase Wavefront Dots
+        const routes = [
+          [ { x: txX, y: txAntY }, { x: rxX, y: rxAntY } ],
+          [ { x: txX, y: txAntY - 5 }, reflBounce, { x: rxX, y: rxAntY - 6 } ],
+          [ { x: txX, y: txAntY + 5 }, diffCorner, { x: rxX, y: rxAntY + 5 } ],
+          [ { x: txX, y: txAntY + 10 }, scatPoint, { x: rxX, y: rxAntY + 11 } ],
+        ];
+
+        const labelCoords = [
+          { x: w * 0.27, y: txAntY - 16 },
+          { x: w * 0.72, y: bldgY + bldgH + 16 },
+          { x: w * 0.27, y: roofTopY + 12 },
+          { x: w * 0.65, y: treeCanopyY - treeRadius - 18 },
+        ];
+
+        routes.forEach((pts, idx) => {
+          const pd = m.pathDetails[idx];
+          const meta = PATH_META[idx];
+
+          if (!pd.active) {
+            // Faint inactive blueprint reference line
+            ctx.save();
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([4, 5]);
+            ctx.beginPath();
+            pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+            ctx.stroke();
+            ctx.restore();
+            return;
+          }
+
+          // Compute total pixel path length for smooth traveling wave sampling
+          const segs = [];
+          let totalPx = 0;
+          for (let i = 0; i < pts.length - 1; i++) {
+            const dx = pts[i + 1].x - pts[i].x;
+            const dy = pts[i + 1].y - pts[i].y;
+            const len = Math.hypot(dx, dy);
+            segs.push({ p1: pts[i], p2: pts[i + 1], len, dx, dy, ux: dx / len, uy: dy / len, nx: -dy / len, ny: dx / len });
+            totalPx += len;
+          }
+
+          // Draw primary string trajectory line
+          ctx.save();
+          ctx.strokeStyle = meta.color;
+          ctx.lineWidth = idx === 0 ? 3.0 : 2.4;
+          ctx.setLineDash(meta.dash);
+          ctx.beginPath();
+          pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Draw animated traveling sine oscillation along path proportional to effLength / LAMBDA_CM cycles
+          const cyclesOnPath = pd.effLength / LAMBDA_CM; // e.g., 4.0 cycles for 40cm, 5.0 for 50cm, 5.5 for 55cm
+          const waveAmpPx = 4.5 + pd.gain * 5.0;
+          const samples = 110;
+
+          ctx.strokeStyle = meta.color;
+          ctx.globalAlpha = 0.35;
+          ctx.lineWidth = 1.7;
+          ctx.beginPath();
+          for (let s = 0; s <= samples; s++) {
+            const frac = s / samples;
+            const distTarget = frac * totalPx;
+            let acc = 0, seg = segs[0], localT = 0;
+            for (const sg of segs) {
+              if (acc + sg.len >= distTarget || sg === segs[segs.length - 1]) {
+                seg = sg;
+                localT = Math.min(1, Math.max(0, (distTarget - acc) / sg.len));
+                break;
+              }
+              acc += sg.len;
+            }
+            const bx = seg.p1.x + seg.dx * localT;
+            const by = seg.p1.y + seg.dy * localT;
+            // Taper amplitude cleanly at Tx, bounce points, and Rx
+            const taper = Math.sin(frac * Math.PI);
+            const phase = 2.0 * Math.PI * cyclesOnPath * frac - state.wavePhase;
+            const offset = Math.sin(phase) * waveAmpPx * Math.min(1, taper * 4);
+            const wx = bx + seg.nx * offset;
+            const wy = by + seg.ny * offset;
+            if (s === 0) ctx.moveTo(wx, wy);
+            else ctx.lineTo(wx, wy);
+          }
+          ctx.stroke();
+          ctx.globalAlpha = 1.0;
+
+          // Draw animated phase wavefront crest dots moving at exact uniform speed along scaled length
+          const phaseCycles = (state.wavePhase / (2 * Math.PI)) % 1;
+          for (let k = -1; k <= Math.ceil(cyclesOnPath) + 1; k++) {
+            const crestCm = (k + phaseCycles) * LAMBDA_CM;
+            if (crestCm > 1.5 && crestCm < pd.effLength - 1.5) {
+              const frac = crestCm / pd.effLength;
+              const distTarget = frac * totalPx;
+              let acc = 0, seg = segs[0], localT = 0;
+              for (const sg of segs) {
+                if (acc + sg.len >= distTarget || sg === segs[segs.length - 1]) {
+                  seg = sg;
+                  localT = Math.min(1, Math.max(0, (distTarget - acc) / sg.len));
+                  break;
+                }
+                acc += sg.len;
+              }
+              const cx = seg.p1.x + seg.dx * localT;
+              const cy = seg.p1.y + seg.dy * localT;
+              ctx.fillStyle = '#FFFFFF';
+              ctx.strokeStyle = meta.color;
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.arc(cx, cy, 3.6, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            }
+          }
+
+          // Draw bounce push-pin dot for non-LOS paths
+          if (pts.length === 3) {
+            ctx.fillStyle = meta.color;
+            ctx.beginPath();
+            ctx.arc(pts[1].x, pts[1].y, 4.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+
+          // Draw arrival arrowhead just before Rx antenna
+          const lastSeg = segs[segs.length - 1];
+          const arrowEndX = lastSeg.p2.x - lastSeg.ux * 11;
+          const arrowEndY = lastSeg.p2.y - lastSeg.uy * 11;
+          drawArrowHead(ctx, lastSeg.p1.x, lastSeg.p1.y, arrowEndX, arrowEndY, 9, meta.color);
+
+          // Draw crisp path pill label
+          const lc = labelCoords[idx];
+          const text = `P${idx + 1} ${meta.short}: ${pd.effLength.toFixed(1)}cm (${pd.dLLambda >= 0 ? '+' : ''}${pd.dLLambda.toFixed(1)}λ)`;
+          ctx.font = '700 10.5px JetBrains Mono, monospace';
+          const tw = ctx.measureText(text).width + 14;
+          const bx = Math.max(8, Math.min(w - tw - 8, lc.x - tw / 2));
+          const by = Math.max(8, Math.min(groundY - 24, lc.y - 11));
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+          ctx.strokeStyle = meta.color;
+          ctx.lineWidth = 1.3;
+          roundRectPath(ctx, bx, by, tw, 20, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = meta.color;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, bx + tw / 2, by + 10.5);
+          ctx.restore();
+        });
+
+        // 4. Draw Transmitter (Tx) Base Station Tower
+        ctx.save();
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(txX, txAntY + 10);
+        ctx.lineTo(txX - 18, groundY);
+        ctx.lineTo(txX + 18, groundY);
+        ctx.closePath();
+        ctx.stroke();
+
+        // Crossbars
+        const bar1Y = txAntY + (groundY - txAntY) * 0.42;
+        const bar2Y = txAntY + (groundY - txAntY) * 0.72;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(txX - 7, bar1Y); ctx.lineTo(txX + 7, bar1Y);
+        ctx.moveTo(txX - 12, bar2Y); ctx.lineTo(txX + 12, bar2Y);
+        ctx.stroke();
+
+        // Animated radiation pulse ring around Tx antenna
+        const pulseR = 13 + ((state.wavePhase * 4.5) % 20);
+        const pulseAlpha = Math.max(0, 0.45 * (1 - (pulseR - 13) / 20));
+        ctx.strokeStyle = `rgba(29, 78, 216, ${pulseAlpha.toFixed(2)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(txX, txAntY, pulseR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Tx Antenna Dome
+        ctx.fillStyle = '#1D4ED8';
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(txX, txAntY, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#0F172A';
+        ctx.font = '700 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Transmitter (Tx)', txX, groundY + 18);
+        ctx.font = '500 10px Inter, sans-serif';
+        ctx.fillStyle = '#475569';
+        ctx.fillText('Base Station', txX, groundY + 32);
+        ctx.restore();
+
+        // 5. Draw Mobile Unit Receiver (Rx) inside Movable Slot
+        ctx.save();
+        // Antenna Stem & Glowing RSSI Tip
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(rxX, rxAntY + 20);
+        ctx.lineTo(rxX, rxAntY);
+        ctx.stroke();
+
+        const tipColor = m.channelState === 'PEAK' ? '#0D9488'
+          : (m.channelState === 'FADE' ? '#DC2626' : '#1D4ED8');
+
+        ctx.fillStyle = tipColor;
+        ctx.beginPath();
+        ctx.arc(rxX, rxAntY, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Smartphone Body
+        const phoneW = 34, phoneH = 54;
+        ctx.fillStyle = '#0F172A';
+        roundRectPath(ctx, rxX - phoneW / 2, rxAntY + 18, phoneW, phoneH, 6);
+        ctx.fill();
+
+        // Smartphone Screen showing live mini signal bars
+        ctx.fillStyle = '#38BDF8';
+        roundRectPath(ctx, rxX - phoneW / 2 + 4, rxAntY + 24, phoneW - 8, phoneH - 14, 3);
+        ctx.fill();
+
+        // Mini signal bars on screen
+        const activeBars = m.isNull ? 0 : (m.relDb >= 2 ? 4 : (m.relDb >= -2 ? 3 : (m.relDb >= -8 ? 2 : 1)));
+        for (let b = 0; b < 4; b++) {
+          ctx.fillStyle = b < activeBars ? '#0F172A' : 'rgba(15,23,42,0.22)';
+          const bh = 4 + b * 3.5;
+          ctx.fillRect(rxX - 9 + b * 5, rxAntY + 56 - bh, 3.5, bh);
+        }
+
+        ctx.fillStyle = '#0F172A';
+        ctx.font = '700 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Receiver (Rx)', slotCenterX, groundY + 18);
+        ctx.font = '500 10px Inter, sans-serif';
+        ctx.fillStyle = '#475569';
+        ctx.fillText('Mobile Unit', slotCenterX, groundY + 32);
+        ctx.restore();
+
+        // 6. Scaled Wavelength Reference Bar (1λ = 10 cm) on bottom center
+        ctx.save();
+        const barW = Math.min(110, w * 0.16);
+        const barX = w * 0.32;
+        const barY = groundY + 26;
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(barX, barY);
+        ctx.lineTo(barX + barW, barY);
+        ctx.moveTo(barX, barY - 4); ctx.lineTo(barX, barY + 4);
+        ctx.moveTo(barX + barW / 2, barY - 3); ctx.lineTo(barX + barW / 2, barY + 3);
+        ctx.moveTo(barX + barW, barY - 4); ctx.lineTo(barX + barW, barY + 4);
+        ctx.stroke();
+
+        ctx.fillStyle = '#334155';
+        ctx.font = '600 10px JetBrains Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('1λ = 10 cm (0.5λ = 5 cm)', barX + barW / 2, barY - 8);
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 8. ZONE 2A RENDERER — WAVE SUPERPOSITION OSCILLOSCOPE
+      // =========================================================================
+      function drawWaveSuperposition(m) {
+        const { ctx, w, h } = canvases.wave;
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 44, padR = 20, padT = 22, padB = 30;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        const midY = padT + plotH / 2;
+        const maxAmp = 2.5;
+        const yScale = (plotH / 2) / maxAmp;
+
+        // Grid & Y-Axis Ticks (-2 to +2)
+        ctx.save();
+        ctx.font = '500 10px JetBrains Mono, monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        [-2, -1, 0, 1, 2].forEach((val) => {
+          const y = midY - val * yScale;
+          ctx.strokeStyle = val === 0 ? '#94A3B8' : '#E2E8F0';
+          ctx.lineWidth = val === 0 ? 1.4 : 1;
+          ctx.setLineDash(val === 0 ? [] : [3, 4]);
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#64748B';
+          ctx.fillText(val > 0 ? `+${val}` : `${val}`, padL - 7, y);
+        });
+
+        // X-Axis Ticks (0 to 2λ)
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        const xTicks = [
+          { f: 0.0,  lbl: '0' },
+          { f: 0.25, lbl: '0.5λ' },
+          { f: 0.5,  lbl: '1.0λ' },
+          { f: 0.75, lbl: '1.5λ' },
+          { f: 1.0,  lbl: '2.0λ' },
+        ];
+        xTicks.forEach((tk) => {
+          const x = padL + tk.f * plotW;
+          ctx.strokeStyle = '#E2E8F0';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 4]);
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, h - padB); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#64748B';
+          ctx.fillText(tk.lbl, x, h - padB + 8);
+        });
+
+        // Y-axis rotated label
+        ctx.save();
+        ctx.translate(12, midY);
+        ctx.rotate(-Math.PI / 2);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 10.5px Inter, sans-serif';
+        ctx.fillText('Amplitude', 0, 0);
+        ctx.restore();
+
+        // Draw individual active path dashed waves
+        const samples = 220;
+        const cyclesShown = 2.0; // 2 full wavelengths
+
+        m.pathDetails.forEach((pd) => {
+          if (!pd.active) return;
+          ctx.strokeStyle = pd.meta.color;
+          ctx.lineWidth = 1.6;
+          ctx.globalAlpha = 0.78;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          for (let i = 0; i <= samples; i++) {
+            const frac = i / samples;
+            const x = padL + frac * plotW;
+            const theta = 2.0 * Math.PI * cyclesShown * frac - state.wavePhase - pd.phiRad;
+            const yVal = pd.gain * Math.sin(theta);
+            const y = midY - yVal * yScale;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        });
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1.0;
+
+        // Draw Resultant Composite Wave (Thick Solid)
+        const resColor = m.channelState === 'PEAK' ? '#0D9488'
+          : (m.channelState === 'FADE' ? '#DC2626'
+            : (m.channelState === 'LOS_BASE' ? '#1D4ED8' : '#4338CA'));
+
+        // Translucent fill under resultant wave
+        ctx.beginPath();
+        ctx.moveTo(padL, midY);
+        for (let i = 0; i <= samples; i++) {
+          const frac = i / samples;
+          const x = padL + frac * plotW;
+          let sumY = 0;
+          m.pathDetails.forEach((pd) => {
+            if (!pd.active) return;
+            const theta = 2.0 * Math.PI * cyclesShown * frac - state.wavePhase - pd.phiRad;
+            sumY += pd.gain * Math.sin(theta);
+          });
+          const clampedY = Math.max(-maxAmp, Math.min(maxAmp, sumY));
+          ctx.lineTo(x, midY - clampedY * yScale);
+        }
+        ctx.lineTo(padL + plotW, midY);
+        ctx.closePath();
+        ctx.fillStyle = m.channelState === 'PEAK' ? 'rgba(13, 148, 136, 0.12)'
+          : (m.channelState === 'FADE' ? 'rgba(220, 38, 38, 0.12)' : 'rgba(67, 56, 202, 0.10)');
+        ctx.fill();
+
+        // Stroke resultant curve
+        ctx.strokeStyle = resColor;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        for (let i = 0; i <= samples; i++) {
+          const frac = i / samples;
+          const x = padL + frac * plotW;
+          let sumY = 0;
+          m.pathDetails.forEach((pd) => {
+            if (!pd.active) return;
+            const theta = 2.0 * Math.PI * cyclesShown * frac - state.wavePhase - pd.phiRad;
+            sumY += pd.gain * Math.sin(theta);
+          });
+          const clampedY = Math.max(-maxAmp, Math.min(maxAmp, sumY));
+          const y = midY - clampedY * yScale;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Envelope dashed guides at ±|r|
+        if (m.amp > 0.02 && m.amp <= maxAmp) {
+          ctx.strokeStyle = resColor;
+          ctx.globalAlpha = 0.35;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([2, 3]);
+          [m.amp, -m.amp].forEach((env) => {
+            const ey = midY - env * yScale;
+            ctx.beginPath(); ctx.moveTo(padL, ey); ctx.lineTo(w - padR, ey); ctx.stroke();
+          });
+          ctx.setLineDash([]);
+          ctx.globalAlpha = 1.0;
+        }
+
+        // Outer Plot Frame
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(padL, padT, plotW, plotH);
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 9. ZONE 2B RENDERER — 2D COMPLEX PLANE PHASOR ADDITION DIAGRAM
+      // =========================================================================
+      function drawPhasorDiagram(m) {
+        const { ctx, w, h } = canvases.phasor;
+        ctx.clearRect(0, 0, w, h);
+
+        const cx = w * 0.48;
+        const cy = h * 0.52;
+        const maxRadiusVal = 2.25;
+        const pxPerUnit = (Math.min(w, h) * 0.40) / maxRadiusVal;
+
+        ctx.save();
+
+        // Concentric reference circles (0.5, 1.0 LOS baseline, 1.5, 2.0)
+        [0.5, 1.0, 1.5, 2.0].forEach((rVal) => {
+          const rPx = rVal * pxPerUnit;
+          ctx.strokeStyle = rVal === 1.0 ? '#94A3B8' : '#E2E8F0';
+          ctx.lineWidth = rVal === 1.0 ? 1.3 : 1;
+          ctx.setLineDash(rVal === 1.0 ? [5, 4] : [2, 3]);
+          ctx.beginPath();
+          ctx.arc(cx, cy, rPx, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Radius label
+          ctx.setLineDash([]);
+          ctx.fillStyle = rVal === 1.0 ? '#475569' : '#94A3B8';
+          ctx.font = '500 9.5px JetBrains Mono, monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(rVal === 1.0 ? '1.0 (LOS)' : rVal.toFixed(1), cx + rPx + 3, cy - 3);
+        });
+
+        // Re and Im Axes
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(16, cy); ctx.lineTo(w - 16, cy);
+        ctx.moveTo(cx, 16); ctx.lineTo(cx, h - 16);
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748B';
+        ctx.font = '700 10px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('+Re (In-Phase)', w - 12, cy + 14);
+        ctx.textAlign = 'left';
+        ctx.fillText('+Im (Quad)', cx + 6, 20);
+
+        // Draw Tip-to-Tail Component Phasor Vectors
+        let curX = cx;
+        let curY = cy;
+        m.pathDetails.forEach((pd, idx) => {
+          if (!pd.active) return;
+          const nextX = curX + pd.re * pxPerUnit;
+          const nextY = curY - pd.im * pxPerUnit; // canvas y points down
+
+          ctx.strokeStyle = pd.meta.color;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(curX, curY);
+          ctx.lineTo(nextX, nextY);
+          ctx.stroke();
+
+          drawArrowHead(ctx, curX, curY, nextX, nextY, 8.5, pd.meta.color);
+
+          // Small label at midpoint of vector
+          const midX = (curX + nextX) / 2;
+          const midY = (curY + nextY) / 2;
+          ctx.fillStyle = pd.meta.color;
+          ctx.font = '700 10px JetBrains Mono, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`α${idx + 1}`, midX, midY - 9);
+
+          curX = nextX;
+          curY = nextY;
+        });
+
+        // Draw Resultant Vector from Origin (cx, cy) to Final Tip (curX, curY)
+        const resColor = m.channelState === 'PEAK' ? '#0D9488'
+          : (m.channelState === 'FADE' ? '#DC2626'
+            : (m.channelState === 'LOS_BASE' ? '#1D4ED8' : '#4338CA'));
+
+        if (m.amp >= 0.02) {
+          // Subtle dashed offset if collinear with Path 1 so it stays super visible
+          ctx.strokeStyle = resColor;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(curX, curY);
+          ctx.stroke();
+          drawArrowHead(ctx, cx, cy, curX, curY, 11, resColor);
+
+          // Origin dot
+          ctx.fillStyle = '#0F172A';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (m.activeCount > 0) {
+          // Complete Cancellation Null Crosshair
+          ctx.strokeStyle = '#DC2626';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+          ctx.moveTo(cx - 16, cy); ctx.lineTo(cx + 16, cy);
+          ctx.moveTo(cx, cy - 16); ctx.lineTo(cx, cy + 16);
+          ctx.stroke();
+        }
+
+        // Resultant Pill Readout at Top-Left
+        const pillText = m.isNull
+          ? 'NULL: |r| = 0.00 (−∞ dB)'
+          : `|r| = ${m.amp.toFixed(2)} ∠ ${m.resAngleDeg.toFixed(1)}°`;
+        ctx.font = '700 11px JetBrains Mono, monospace';
+        const pillW = ctx.measureText(pillText).width + 16;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = resColor;
+        ctx.lineWidth = 1.6;
+        roundRectPath(ctx, 12, 12, pillW, 24, 7);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = resColor;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(pillText, 20, 24.5);
+
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 10. ZONE 3A RENDERER — CHANNEL IMPULSE RESPONSE h(τ) STEM PLOT
+      // =========================================================================
+      function drawImpulseResponse(m) {
+        const { ctx, w, h } = canvases.impulse;
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 48, padR = 24, padT = 26, padB = 64;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        const baseY = padT + plotH;
+
+        // X-axis delay domain (ns): smoothly covers 3.0 to 7.5 ns (or wider if needed)
+        const activeTaus = m.pathDetails.filter((p) => p.active).map((p) => p.tauNs);
+        const minTauDomain = Math.min(3.0, activeTaus.length ? Math.floor(Math.min(...activeTaus) - 0.8) : 3.0);
+        const maxTauDomain = Math.max(7.5, activeTaus.length ? Math.ceil(Math.max(...activeTaus) + 0.8) : 7.5);
+        const maxGainDomain = 1.25;
+
+        const mapX = (tau) => padL + ((tau - minTauDomain) / (maxTauDomain - minTauDomain)) * plotW;
+        const mapY = (g) => baseY - (g / maxGainDomain) * plotH;
+
+        ctx.save();
+
+        // Horizontal Grid & Y Ticks (0.0 to 1.2)
+        ctx.font = '500 10px JetBrains Mono, monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        [0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2].forEach((gv) => {
+          const y = mapY(gv);
+          ctx.strokeStyle = gv === 0 ? '#64748B' : '#E2E8F0';
+          ctx.lineWidth = gv === 0 ? 1.5 : 1;
+          ctx.setLineDash(gv === 0 ? [] : [3, 4]);
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#64748B';
+          ctx.fillText(gv.toFixed(1), padL - 7, y);
+        });
+
+        // Vertical Grid & X Ticks (ns)
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        const step = 1.0;
+        for (let t = Math.ceil(minTauDomain); t <= Math.floor(maxTauDomain); t += step) {
+          const x = mapX(t);
+          ctx.strokeStyle = '#E2E8F0';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 4]);
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, baseY); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#64748B';
+          ctx.fillText(`${t.toFixed(0)}`, x, baseY + 6);
+        }
+
+        // Axis Titles
+        ctx.fillStyle = '#334155';
+        ctx.font = '600 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Propagation Delay τ (ns)', padL + plotW / 2, h - 14);
+
+        ctx.save();
+        ctx.translate(14, padT + plotH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText('Tap Gain |αᵢ|', 0, 0);
+        ctx.restore();
+
+        // Draw Active Stems
+        const activeList = m.pathDetails.filter((p) => p.active);
+        activeList.forEach((pd, orderIdx) => {
+          const x = mapX(pd.tauNs);
+          const y = mapY(pd.gain);
+
+          // Stem vertical line
+          ctx.strokeStyle = pd.meta.color;
+          ctx.lineWidth = 3.8;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x, baseY);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+
+          // Lollipop marker head
+          ctx.fillStyle = pd.meta.color;
+          ctx.beginPath();
+          ctx.arc(x, y, 6.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+
+          // Label above stem (stagger vertically if two taps are very close)
+          const closePrev = orderIdx > 0 && Math.abs(pd.tauNs - activeList[orderIdx - 1].tauNs) < 0.55;
+          const labelY = Math.max(padT + 10, y - (closePrev ? 28 : 14));
+          ctx.fillStyle = pd.meta.color;
+          ctx.font = '700 10.5px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(`${pd.meta.short} (τ${pd.index + 1})`, x, labelY);
+          ctx.font = '600 9.5px JetBrains Mono, monospace';
+          ctx.fillStyle = '#475569';
+          ctx.fillText(`${pd.tauNs.toFixed(1)}ns`, x, labelY + 11);
+        });
+
+        // Draw Horizontal Double-Headed Bracket for τ_max & σ_τ
+        if (activeTaus.length > 1 && m.maxExcessDelay > 0.01) {
+          const minT = Math.min(...activeTaus);
+          const maxT = Math.max(...activeTaus);
+          const x1 = mapX(minT);
+          const x2 = mapX(maxT);
+          const bracketY = baseY + 28;
+
+          ctx.strokeStyle = '#0F172A';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(x1, bracketY);
+          ctx.lineTo(x2, bracketY);
+          ctx.stroke();
+
+          drawArrowHead(ctx, x2, bracketY, x1, bracketY, 7, '#0F172A');
+          drawArrowHead(ctx, x1, bracketY, x2, bracketY, 7, '#0F172A');
+
+          ctx.fillStyle = '#0F172A';
+          ctx.font = '700 10.5px JetBrains Mono, monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(
+            `τ_max = ${m.maxExcessDelay.toFixed(2)} ns  |  σ_τ = ${m.rmsSpread.toFixed(2)} ns`,
+            (x1 + x2) / 2,
+            bracketY + 5
+          );
+        }
+
+        // Plot Frame
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(padL, padT, plotW, plotH);
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 11. ANIMATION LOOP (requestAnimationFrame)
+      // =========================================================================
+      let lastTimestamp = 0;
+
+      function animate(timestamp) {
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+        lastTimestamp = timestamp;
+
+        if (state.isPlaying) {
+          // Smooth carrier traveling phase advance
+          state.wavePhase += dt * 4.2;
+
+          // TC-8 Live ±λ/2 Sweep Animation (0.0 cm <-> +5.0 cm smoothly)
+          if (state.sweepActive) {
+            state.sweepPhase += dt * 1.15;
+            // Smooth cosine ease between 0.0 cm (TC-2 Peak) and +5.0 cm (TC-3 Deep Fade)
+            state.rxShiftCm = 2.5 * (1.0 - Math.cos(state.sweepPhase));
+            syncControlsFromState();
+            updateDashboard();
+          }
+
+          if (latestMetrics) {
+            drawZone1(latestMetrics);
+            drawWaveSuperposition(latestMetrics);
+            drawPhasorDiagram(latestMetrics);
+          }
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      // =========================================================================
+      // 12. EVENT BINDINGS & STARTUP
+      // =========================================================================
+      function initApp() {
+        try {
+          canvases.zone1.el   = document.getElementById('canvasZone1');
+          canvases.zone1.ctx  = canvases.zone1.el.getContext('2d');
+          canvases.wave.el    = document.getElementById('canvasWave');
+          canvases.wave.ctx   = canvases.wave.el.getContext('2d');
+          canvases.phasor.el  = document.getElementById('canvasPhasor');
+          canvases.phasor.ctx = canvases.phasor.el.getContext('2d');
+          canvases.impulse.el = document.getElementById('canvasImpulse');
+          canvases.impulse.ctx= canvases.impulse.el.getContext('2d');
+
+          buildPresetBar();
+          buildPathControls();
+
+          // Movable Rx Slot Slider
+          document.getElementById('sliderRxShift').addEventListener('input', (e) => {
+            if (state.sweepActive) {
+              state.sweepActive = false;
+              state.activePresetId = 'CUSTOM';
+              updatePresetButtonStyles();
+            }
+            state.rxShiftCm = parseFloat(e.target.value);
+            syncControlsFromState();
+            updateDashboard();
+          });
+
+          // Quick jump buttons under Rx slider (-5, 0, +5 cm)
+          document.querySelectorAll('.rx-quick-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              state.sweepActive = false;
+              state.rxShiftCm = parseFloat(btn.dataset.rx);
+              syncControlsFromState();
+              updateDashboard();
+            });
+          });
+
+          // Reset to TC-4 button
+          document.getElementById('btnResetBaseline').addEventListener('click', () => applyPreset('TC-4'));
+
+          // Play / Pause button
+          document.getElementById('btnPlayPause').addEventListener('click', () => {
+            state.isPlaying = !state.isPlaying;
+            updatePlayPauseUI();
+          });
+
+          // Physical Board Guide Modal controls
+          const modal = document.getElementById('boardGuideModal');
+          const openModal = () => {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+          };
+          const closeModal = () => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+          };
+
+          document.getElementById('btnBoardGuide').addEventListener('click', openModal);
+          document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+          document.getElementById('btnCloseModalFooter').addEventListener('click', closeModal);
+          modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+          });
+          document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+          });
+
+          // Responsive canvas resizing via ResizeObserver & window resize
+          if (typeof ResizeObserver !== 'undefined') {
+            const ro = new ResizeObserver(() => resizeAllCanvases());
+            Object.values(canvases).forEach((c) => ro.observe(c.el.parentElement));
+          }
+          window.addEventListener('resize', resizeAllCanvases);
+
+          // Load TC-2 Constructive Peak as initial demonstration preset
+          applyPreset('TC-2');
+          resizeAllCanvases();
+
+          // Start animation loop
+          requestAnimationFrame(animate);
+        } catch (err) {
+          console.error('Initialization error:', err);
+        }
+      }
+
+      window.onload = initApp;
+    })();
+  </script>
+</body>
+</html>
